@@ -128,6 +128,9 @@ export function PaperReader({
   const [turn, setTurn] = useState<Turn | null>(null);
   const [turning, setTurning] = useState(false);
   const [renderWidth, setRenderWidth] = useState(0);
+  const [showCertificate, setShowCertificate] = useState(false);
+  const award = paper.award;
+  const certificate = award?.certificate;
   // Bumped whenever a page finishes rendering so the canvases get placed.
   const [, setRenderedCount] = useState(0);
 
@@ -321,7 +324,7 @@ export function PaperReader({
   }
 
   function go(dir: Direction) {
-    if (status !== "ready" || turn) return;
+    if (status !== "ready" || turn || showCertificate) return;
     const to = targetOf(layout, anchor, dir, total);
     if (to === null) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -356,6 +359,13 @@ export function PaperReader({
         // Ignore a stale close event when the dialog was immediately reopened.
         if (!dialogRef.current?.open) onClose();
       }}
+      onCancel={(event) => {
+        // Esc steps back from the certificate before it closes the reader.
+        if (showCertificate) {
+          event.preventDefault();
+          setShowCertificate(false);
+        }
+      }}
       onClick={(event) => {
         // Clicks on the backdrop land on the dialog element itself.
         if (event.target === event.currentTarget) event.currentTarget.close();
@@ -376,7 +386,17 @@ export function PaperReader({
             <span>
               PAPER_{pad(index + 1)} · {paper.category} · {total} pages
             </span>
-            {paper.award && <AwardBadge award={paper.award} />}
+            {award && <AwardBadge award={award} />}
+            {certificate && (
+              <button
+                type="button"
+                className="paper-reader__cert-toggle"
+                aria-pressed={showCertificate}
+                onClick={() => setShowCertificate((shown) => !shown)}
+              >
+                {showCertificate ? "← Back to paper" : "View certificate"}
+              </button>
+            )}
           </p>
           <h2 id={titleId} className="paper-reader__title">
             {paper.title}
@@ -505,6 +525,28 @@ export function PaperReader({
             )}
           </div>
         )}
+
+        {/* Certificate laid over the pages; the book keeps its place underneath. */}
+        {award && certificate && showCertificate && (
+          <figure className="paper-reader__certificate">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={certificate.src}
+              width={certificate.width}
+              height={certificate.height}
+              alt={`Certificate: ${award.place}, ${award.event}`}
+              className="paper-reader__certificate-image"
+            />
+            <figcaption className="paper-reader__certificate-caption">
+              <span>
+                {award.place} — {award.event}
+              </span>
+              <a href={certificate.src} target="_blank" rel="noopener noreferrer">
+                Full size ↗
+              </a>
+            </figcaption>
+          </figure>
+        )}
       </div>
 
       <footer className="paper-reader__nav">
@@ -512,7 +554,7 @@ export function PaperReader({
           type="button"
           className="paper-reader__turn"
           onClick={() => go("prev")}
-          disabled={status !== "ready" || !canPrev}
+          disabled={status !== "ready" || showCertificate || !canPrev}
         >
           <span aria-hidden="true">←</span> Prev
         </button>
@@ -526,7 +568,7 @@ export function PaperReader({
           type="button"
           className="paper-reader__turn is-next"
           onClick={() => go("next")}
-          disabled={status !== "ready" || !canNext}
+          disabled={status !== "ready" || showCertificate || !canNext}
         >
           Next <span aria-hidden="true">→</span>
         </button>

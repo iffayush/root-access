@@ -2,7 +2,7 @@ import type { PaperAward } from "@/lib/portfolio-data";
 import "./award.css";
 
 export function awardSummary(award: PaperAward): string {
-  return `${award.place} — ${award.event}. ${award.organizer}, ${award.date}.`;
+  return `${award.place} — ${award.event}. ${award.organizer}${award.date ? `, ${award.date}` : ""}.`;
 }
 
 function MedalIcon({ className }: { className?: string }) {

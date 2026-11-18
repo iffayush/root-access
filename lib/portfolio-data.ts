@@ -27,7 +27,10 @@ export type PaperAward = {
   /** Short event name for tight spaces (the rotating seal). */
   short: string;
   organizer: string;
-  date: string;
+  /** Only when the certificate states one. */
+  date?: string;
+  /** Scan of the certificate, viewable from the paper reader. */
+  certificate?: { src: string; width: number; height: number };
 };
 
 export type Paper = {
@@ -178,6 +181,25 @@ export const experience: readonly ExperienceEntry[] = [
 export const papers: readonly Paper[] = [
   {
     id: "paper-01",
+    slug: "cyber-safe-education",
+    title: "Cyber-Safe Education: Building a Secure and Responsible Digital Learning Ecosystem for Viksit Bharat",
+    date: "Nov 26",
+    category: "Security Education",
+    status: "published",
+    summary: "Essay on building a secure and responsible digital learning ecosystem for Viksit Bharat, opening with a real phishing chain — a fake free-Discord-Nitro link that hijacked accounts and spread itself through each victim's friend list.",
+    pdf: "/papers/cyber-safe-education.pdf",
+    pages: 6,
+    // From the STCET Certificate of Participation (1st position); it states no date.
+    award: {
+      place: "1st Place",
+      event: "Online Essay Writing Competition, National Education Day 2026",
+      short: "National Education Day 2026",
+      organizer: "NDLI Club, STCET with IEEE Student Branch & Chapters (CIS & IES), IEEE WIE Affinity Group & IIC",
+      certificate: { src: "/papers/certificates/cyber-safe-education.webp", width: 1600, height: 1186 },
+    },
+  },
+  {
+    id: "paper-02",
     slug: "threat-detection-response",
     title: "AI-Based Network Security Threat Detection and Response",
     date: "May 26",
@@ -193,18 +215,8 @@ export const papers: readonly Paper[] = [
       short: "National Technology Day 2026",
       organizer: "Publication Cell, STCET with IEEE Student Branch, IIC & NDLI Club",
       date: "14 May 2026",
+      certificate: { src: "/papers/certificates/threat-detection-response.webp", width: 1600, height: 1154 },
     },
-  },
-  {
-    id: "paper-02",
-    slug: "cyber-safe-education",
-    title: "Cyber-Safe Education: Building a Secure and Responsible Digital Learning Ecosystem for Viksit Bharat",
-    date: "Nov 26",
-    category: "Security Education",
-    status: "published",
-    summary: "Essay on building a secure and responsible digital learning ecosystem for Viksit Bharat, opening with a real phishing chain — a fake free-Discord-Nitro link that hijacked accounts and spread itself through each victim's friend list.",
-    pdf: "/papers/cyber-safe-education.pdf",
-    pages: 6,
   },
   {
     // Published 2026-11-09: owner confirmed the findings are remediated and
