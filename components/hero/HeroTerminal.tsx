@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FaultyTerminal } from "@/components/common/FaultyTerminal";
 
 /**
@@ -22,9 +22,21 @@ function useTokenColor(token: string, fallback: string) {
 export function HeroTerminal() {
   const tint = useTokenColor("--color-ivory", "#e8eddf");
   const background = useTokenColor("--color-shadow-grey", "#242423");
+  // Start WebGL one beat after hydration so the preloader's counter is
+  // already running when the shader compiles (the compile blocks the page).
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReady(true), 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!ready) return null;
 
   return (
     <FaultyTerminal
+      // A dim, soft background: native resolution is plenty, and on 2x
+      // screens it quarters the per-frame GPU cost.
+      dpr={1}
       scale={2.75}
       gridMul={[2, 1]}
       digitSize={1.3}

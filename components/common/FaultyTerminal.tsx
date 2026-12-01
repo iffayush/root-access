@@ -131,10 +131,12 @@ float pattern(vec2 p, out vec2 q, out vec2 r) {
   return fbm(p + r);
 }
 
-float digit(vec2 p){
-    vec2 grid = uGridMul * 15.0;
-    vec2 s = floor(p * grid) / grid;
-    p = p * grid;
+// Intensity of the glyph cell at cell origin s. This is the expensive part
+// (pattern = 5 fbm = 15 noise calls), so it is evaluated once per pixel and
+// shared by the glow taps below instead of once per tap: ANGLE's D3D11
+// backend inlines every call, and ten copies took ~4.4s to compile on an
+// integrated GPU (Radeon Vega 10), stalling the whole browser; now ~0.36s.
+float cellIntensity(vec2 s){
     vec2 q, r;
     float intensity = pattern(s * 0.1, q, r) * 1.3 - 0.03;
 
@@ -157,7 +159,12 @@ float digit(vec2 p){
         intensity *= fadeAlpha;
     }
 
-    p = fract(p);
+    return intensity;
+}
+
+// Glyph shape at p for a cell of the given intensity (cheap).
+float glyph(vec2 p, float intensity){
+    p = fract(p * uGridMul * 15.0);
     p *= uDigitSize;
 
     float px5 = p.x * 5.0;
@@ -201,12 +208,20 @@ vec3 getColor(vec2 p){
       p.x += extra;
     }
 
-    float middle = digit(p);
+    vec2 grid = uGridMul * 15.0;
+    float intensity = cellIntensity(floor(p * grid) / grid);
+    float middle = glyph(p, intensity);
 
+    // 3x3 glow taps reuse the centre cell's intensity; at 0.002 they almost
+    // always fall inside the same cell anyway. A loop compiles ~2x faster on
+    // D3D11 than the hand-unrolled sum it replaces.
     const float off = 0.002;
-    float sum = digit(p + vec2(-off, -off)) + digit(p + vec2(0.0, -off)) + digit(p + vec2(off, -off)) +
-                digit(p + vec2(-off, 0.0)) + digit(p + vec2(0.0, 0.0)) + digit(p + vec2(off, 0.0)) +
-                digit(p + vec2(-off, off)) + digit(p + vec2(0.0, off)) + digit(p + vec2(off, off));
+    float sum = 0.0;
+    for (int dy = -1; dy <= 1; dy++) {
+      for (int dx = -1; dx <= 1; dx++) {
+        sum += glyph(p + vec2(float(dx), float(dy)) * off, intensity);
+      }
+    }
 
     vec3 baseColor = vec3(0.9) * middle + sum * 0.1 * vec3(1.0) * bar;
     return baseColor;
